@@ -4,6 +4,7 @@ export const prerender = true;
 import PageLayout from "@/layouts/PageLayout.astro";
 import PlaylistCard from "@/components/playlist/PlayListCard2.astro";
 import { getChannel, getPlaylists, getChannelStatus, youtubeCache, initApp } from "@/lib/youtube";
+import { channelsConst } from "@/constants/channels";
 import type { Channel } from "@/models/channel";
 import { toJsonLd } from "@/lib/jsonld";
 
@@ -13,10 +14,19 @@ export async function getStaticPaths() {
 
   // const channels = await getChannels();
 
-  return channels.map((channel: Channel) => ({
-    params: { name: channel.name },
-    props: { title: channel.title },
-  }));
+  // Se generan las paginas de TODOS los canales configurados, no solo de los
+  // que devolvio la API: si un canal ya no existe (p. ej. "Elisa Waves TV"),
+  // su pagina se renderiza igual con el aviso de "canal no activo" en lugar
+  // de dar un 404.
+  return channelsConst.map((channelConst) => {
+    const channel = channels.find(
+      (c: Channel) => c.id === channelConst.id || c.name === channelConst.tag
+    );
+    return {
+      params: { name: channelConst.tag },
+      props: { title: channel?.title || channelConst.title },
+    };
+  });
 }
 
 const { params, props } = Astro;
@@ -26,12 +36,16 @@ const channel: Channel | null = await getChannel({ name: name });
 const playlists = await getPlaylists(channel?.id || "");
 const status = channel ? getChannelStatus(channel.id) : "ok";
 
+// Cuando la API no devuelve el canal (eliminado o renombrado), se conserva
+// el titulo configurado y la pagina explica que el canal no esta activo.
+const channelTitle = channel?.title || props.title;
+
 const totalVideos = playlists.reduce((acc, p) => acc + (p.numVideos || 0), 0);
 
 const itemListSchema = {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  "name": `Playlists del canal ${channel?.title || ""}`,
+  "name": `Playlists del canal ${channelTitle}`,
   "numberOfItems": playlists.length,
   "itemListElement": playlists.map((p, i) => ({
     "@type": "ListItem",
@@ -43,15 +57,25 @@ const itemListSchema = {
 ---
 
 <PageLayout
-  title=`Canal de ${channel?.title}`
-  descr={channel?.description}
+  title=`Canal de ${channelTitle}`
+  descr={channel?.description || `Playlists del canal ${channelTitle}`}
   currentChannelId={channel?.id}
   breadcrumbs={[
-    { label: channel?.title || "" }
+    { label: channelTitle }
   ]}
   mainClass="w-full"
 >
-  <h1 class="text-3xl font-bold mb-2">Canal de {channel?.title}</h1>
+  <h1 class="text-3xl font-bold mb-2">Canal de {channelTitle}</h1>
+
+  {channel === null && (
+    <div
+      class="mb-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200"
+      role="status"
+    >
+      El canal <strong>{channelTitle}</strong> no está activo actualmente.
+      Es posible que se haya eliminado o renombrado; esperamos que vuelva pronto.
+    </div>
+  )}
 
   {status !== "ok" && (
     <div
@@ -70,9 +94,11 @@ const itemListSchema = {
     </section>
   )}
 
-  <p class="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
-    {playlists.length} {playlists.length === 1 ? "lista de reproducción" : "listas de reproducción"} · {totalVideos} {totalVideos === 1 ? "vídeo" : "vídeos"} en total
-  </p>
+  {channel !== null && (
+    <p class="text-sm text-zinc-600 dark:text-zinc-400 mb-6">
+      {playlists.length} {playlists.length === 1 ? "lista de reproducción" : "listas de reproducción"} · {totalVideos} {totalVideos === 1 ? "vídeo" : "vídeos"} en total
+    </p>
+  )}
 
   <div
     class="w-full grid gap-6"
