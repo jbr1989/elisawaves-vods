@@ -5,6 +5,7 @@ import PageLayout from "@/layouts/PageLayout.astro";
 import PlaylistCard from "@/components/playlist/PlayListCard2.astro";
 import { getChannel, getPlaylists, getChannelStatus, youtubeCache, initApp } from "@/lib/youtube";
 import type { Channel } from "@/models/channel";
+import { toJsonLd } from "@/lib/jsonld";
 
 export async function getStaticPaths() {
   if (youtubeCache.channels.length==0) await initApp();
@@ -80,5 +81,5 @@ const itemListSchema = {
     {playlists.map((playlist) => <PlaylistCard playlist={playlist} />)}
   </div>
 
-  <script type="application/ld+json" set:html={JSON.stringify(itemListSchema)} />
+  <script type="application/ld+json" set:html={toJsonLd(itemListSchema)} />
 </PageLayout>

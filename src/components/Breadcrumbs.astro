@@ -1,4 +1,6 @@
 ---
+import { toJsonLd } from "@/lib/jsonld";
+
 interface Props {
   items: { label: string; url?: string }[];
 }
@@ -37,7 +39,7 @@ const schemaOrg = {
   </ol>
 </nav>
 
-<script type="application/ld+json" set:html={JSON.stringify(schemaOrg)} />
+<script type="application/ld+json" set:html={toJsonLd(schemaOrg)} />
 
 <style>
   .breadcrumbs {

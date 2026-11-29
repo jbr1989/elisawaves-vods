@@ -10,6 +10,7 @@ import PlayListList from "@/components/playlist/PlayListList.astro";
 import Player from "@/components/Player.astro";
 import type { Video } from "@/models/video";
 import type { Playlist } from "@/models/playlist";
+import { toJsonLd } from "@/lib/jsonld";
 
 export async function getStaticPaths() {
   if (youtubeCache.playlists.length==0) await initApp();
@@ -230,7 +231,7 @@ const itemListSchema = {
   </div>
 
   {videos.length > 0 && (
-    <script type="application/ld+json" set:html={JSON.stringify(itemListSchema)} />
+    <script type="application/ld+json" set:html={toJsonLd(itemListSchema)} />
   )}
 </PageLayout>
 

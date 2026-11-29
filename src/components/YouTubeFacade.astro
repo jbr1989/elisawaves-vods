@@ -14,7 +14,6 @@ const { playlistId, videoId, title = "Video" } = Astro.props;
 >
   <img
     src={`https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`}
-    onload=`if(this.naturalHeight <= 90) { this.src='https://i.ytimg.com/vi/${videoId}/hqdefault.jpg'} `
     alt={`Thumbnail de ${title}`}
     class="absolute inset-0 w-full h-full object-cover"
     loading="lazy"
@@ -40,8 +39,25 @@ const { playlistId, videoId, title = "Video" } = Astro.props;
       facade.dataset.initialized = 'true';
       
       const button = facade.querySelector('.play-button');
+      const thumbnail = facade.querySelector('img');
       let currentVideoId = facade.dataset.videoId || '';
       let iframe: HTMLIFrameElement | null = null;
+
+      // Sustituye al handler inline del atributo onload: si YouTube no tiene
+      // miniatura HD (devuelve un placeholder de 120x90), se pide hqdefault.
+      // Así ningún dato se interpola en un atributo de evento HTML.
+      const applyThumbnailFallback = () => {
+        if (!thumbnail || thumbnail.dataset.fallbackApplied) return;
+        if (thumbnail.naturalHeight > 0 && thumbnail.naturalHeight <= 90) {
+          thumbnail.dataset.fallbackApplied = 'true';
+          thumbnail.src = `https://i.ytimg.com/vi/${currentVideoId}/hqdefault.jpg`;
+        }
+      };
+
+      if (thumbnail) {
+        if (thumbnail.complete) applyThumbnailFallback();
+        else thumbnail.addEventListener('load', applyThumbnailFallback, { once: true });
+      }
       
       const createIframe = (videoId: string) => {
         iframe = document.createElement('iframe');

@@ -7,7 +7,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "test": "node --test tests/cacheMerge.test.mjs tests/playlistVideosCache.test.mjs"
+    "test": "node --test tests/cacheMerge.test.mjs tests/playlistVideosCache.test.mjs tests/jsonld.test.mjs"
   },
   "dependencies": {
     "@astrojs/vercel": "11.0.22",
